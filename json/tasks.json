@@ -1,14 +1,8 @@
 [
   {
-    "title": "Drink water",
-    "done": false
-  },
-  {
-    "title": "Gym session",
-    "done": false
-  },
-  {
-    "title": "Study 30 minutes of Python",
-    "done": false
+    "id": 1,
+    "title": "learn python",
+    "done": false,
+    "date": "2026-06-17"
   }
 ]

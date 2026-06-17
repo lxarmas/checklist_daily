@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Checklist</title>
+
+    <link rel="preconnect" href="https://api.fontshare.com">
+    <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <main class="shell">
+        <section class="app-card">
+            <header class="app-header">
+                <div>
+                    <p class="eyebrow">Daily tracker</p>
+                    <h1>Checklist</h1>
+                    <p class="subtext">Capture tasks, dates, and progress in one clean view.</p>
+                </div>
+
+                <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch theme">
+                    <span class="theme-icon">◐</span>
+                </button>
+            </header>
+
+            <form action="{{ url_for('add') }}" method="POST" class="add-form">
+                <div class="field-group field-grow">
+                    <label for="title">Task</label>
+                    <input
+                        id="title"
+                        type="text"
+                        name="title"
+                        placeholder="Enter a new task"
+                        required
+                    >
+                </div>
+
+                <div class="field-group">
+                    <label for="date">Date</label>
+                    <input
+                        id="date"
+                        type="date"
+                        name="date"
+                        required
+                    >
+                </div>
+
+                <button type="submit" class="primary-btn">Add task</button>
+            </form>
+
+            <section class="list-section">
+                <div class="list-header">
+                    <h2>Tasks</h2>
+                    <span class="task-count">{{ tasks|length }} total</span>
+                </div>
+
+                {% if tasks %}
+                    <ul class="task-list">
+                        {% for task in tasks %}
+                            <li class="task-item {% if task.done %}task-complete{% endif %}">
+                                <div class="task-main">
+                                    <form action="{{ url_for('toggle_task', task_id=task.id) }}" method="POST" class="task-form">
+                                        <label class="task-label">
+                                            <input
+                                                type="checkbox"
+                                                onchange="this.form.submit()"
+                                                {% if task.done %}checked{% endif %}
+                                            >
+                                            <span class="custom-check"></span>
+
+                                            <span class="task-copy">
+                                                <span class="task-title">{{ task.title }}</span>
+                                                <span class="task-meta">{{ task.date }}</span>
+                                            </span>
+                                        </label>
+                                    </form>
+                                </div>
+
+                                <form action="{{ url_for('delete_task', task_id=task.id) }}" method="POST" class="delete-form">
+                                    <button
+                                        type="submit"
+                                        class="delete-btn"
+                                        onclick="return confirm('Delete this task?')"
+                                    >
+                                        Delete
+                                    </button>
+                                </form>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <div class="empty-state">
+                        <p class="empty-title">No tasks yet</p>
+                        <p class="empty-copy">Add your first task and start collecting daily data.</p>
+                    </div>
+                {% endif %}
+            </section>
+        </section>
+    </main>
+
+    <script>
+        (() => {
+            const root = document.documentElement;
+            const toggle = document.querySelector("[data-theme-toggle]");
+            let theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+
+            root.setAttribute("data-theme", theme);
+
+            if (toggle) {
+                toggle.addEventListener("click", () => {
+                    theme = theme === "dark" ? "light" : "dark";
+                    root.setAttribute("data-theme", theme);
+                });
+            }
+        })();
+    </script>
+</body>
+</html>
