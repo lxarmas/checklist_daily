@@ -3,42 +3,98 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Daily Checklist</title>
+    <title>Alejandro's Mission Board</title>
 
     <link rel="preconnect" href="https://api.fontshare.com">
     <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
-
     <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
 </head>
 <body>
+    {% set stats = namespace(done_count=0) %}
+    {% for task in tasks %}
+        {% if task.done %}
+            {% set stats.done_count = stats.done_count + 1 %}
+        {% endif %}
+    {% endfor %}
+
+    {% set total_stars = stats.done_count %}
+    {% set next_goal = 3 %}
+    {% set progress_percent = (total_stars / next_goal * 100) if total_stars < next_goal else 100 %}
+
     <main class="shell">
-        <section class="app-card">
+        <section class="app-card game-card">
             <header class="app-header">
                 <div>
-                    <p class="eyebrow">Daily tracker</p>
-                    <h1>Checklist</h1>
-                    <p class="subtext">Capture tasks, dates, and progress in one clean view.</p>
+                    <p class="eyebrow">Adventure mode</p>
+                    <h1>Alejandro's Mission for the Day</h1>
+                    <p class="subtext">Complete missions, earn stars, and unlock a happy reward.</p>
                 </div>
 
                 <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch theme">
                     <span class="theme-icon">◐</span>
                 </button>
             </header>
+{# Reward summary section: shows today's stars and the next target. #}
+<section class="reward-strip">
+    {# Box 1: total stars earned today from completed tasks. #}
+    <div class="reward-box">
+        <span class="reward-label">Stars earned today</span>
+        <strong class="reward-value">⭐ {{ total_stars }}</strong>
+    </div>
 
+    {# Box 2: show the current reached level based on total daily stars. #}
+    <div class="reward-box">
+        <span class="reward-label">Current level</span>
+        <strong class="reward-value">Level {{ reached_level }}</strong>
+    </div>
+
+    {# Box 3: progress toward the next reward chest. #}
+    <div class="reward-box reward-box-wide">
+        <div class="progress-copy">
+            <span>Next chest goal</span>
+            <span>{{ total_stars }} / {{ next_goal }} stars</span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" style="width: {{ progress_percent }}%;"></div>
+        </div>
+    </div>
+</section>
+
+{# Show a different message depending on whether the next chest is ready. #}
+<section class="celebration-note">
+    {% if chest_ready %}
+        <p>You unlocked Level {{ next_level }}! Claim your reward chest and keep going.</p>
+    {% else %}
+        <p>Earn {{ next_goal - total_stars }} more star(s) to unlock Level {{ next_level }}.</p>
+    {% endif %}
+</section>
+
+{# Only show the claim button if the next chest is ready. #}
+{% if chest_ready %}
+    <section class="win-panel" id="rewardChest">
+        <h2>Level {{ next_level }} chest unlocked! 🎉</h2>
+        <p>You can claim this chest without losing your stars for the day.</p>
+
+        <form action="/next-level" method="POST">
+            <button type="submit" class="primary-btn">Claim reward and go to next level</button>
+        </form>
+    </section>
+{% endif %}
             <form action="{{ url_for('add') }}" method="POST" class="add-form">
                 <div class="field-group field-grow">
-                    <label for="title">Task</label>
+                    <label for="title">Mission</label>
                     <input
                         id="title"
                         type="text"
                         name="title"
-                        placeholder="Enter a new task"
+                        placeholder="Enter a new mission"
                         required
                     >
                 </div>
 
                 <div class="field-group">
-                    <label for="date">Date</label>
+                    <label for="date">Adventure date</label>
                     <input
                         id="date"
                         type="date"
@@ -47,19 +103,19 @@
                     >
                 </div>
 
-                <button type="submit" class="primary-btn">Add task</button>
+                <button type="submit" class="primary-btn">Add mission</button>
             </form>
 
             <section class="list-section">
                 <div class="list-header">
-                    <h2>Tasks</h2>
-                    <span class="task-count">{{ tasks|length }} total</span>
+                    <h2>Today’s adventures</h2>
+                    <span class="task-count">{{ tasks|length }} mission(s)</span>
                 </div>
 
                 {% if tasks %}
                     <ul class="task-list">
                         {% for task in tasks %}
-                            <li class="task-item {% if task.done %}task-complete{% endif %}">
+                            <li class="task-item game-task {% if task.done %}task-complete{% endif %}">
                                 <div class="task-main">
                                     <form action="{{ url_for('toggle_task', task_id=task.id) }}" method="POST" class="task-form">
                                         <label class="task-label">
@@ -78,34 +134,44 @@
                                     </form>
                                 </div>
 
-                                <form action="{{ url_for('delete_task', task_id=task.id) }}" method="POST" class="delete-form">
-                                    <button
-                                        type="submit"
-                                        class="delete-btn"
-                                        onclick="return confirm('Delete this task?')"
-                                    >
-                                        Delete
-                                    </button>
-                                </form>
+                                <div class="task-actions">
+                                    {% if task.done %}
+                                        <span class="star-badge">⭐ Star won</span>
+                                    {% endif %}
+
+                                    <form action="{{ url_for('delete_task', task_id=task.id) }}" method="POST" class="delete-form">
+                                        <button
+                                            type="submit"
+                                            class="delete-btn"
+                                            onclick="return confirm('Delete this mission?')"
+                                        >
+                                            Remove
+                                        </button>
+                                    </form>
+                                </div>
                             </li>
                         {% endfor %}
                     </ul>
                 {% else %}
                     <div class="empty-state">
-                        <p class="empty-title">No tasks yet</p>
-                        <p class="empty-copy">Add your first task and start collecting daily data.</p>
+                        <p class="empty-title">No missions yet</p>
+                        <p class="empty-copy">Add the first mission to start the adventure.</p>
                     </div>
                 {% endif %}
             </section>
         </section>
     </main>
 
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.4/dist/confetti.browser.min.js"></script>
+
     <script>
         (() => {
             const root = document.documentElement;
             const toggle = document.querySelector("[data-theme-toggle]");
-            let theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+            const rewardChest = document.getElementById("rewardChest");
+            const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+            let theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
             root.setAttribute("data-theme", theme);
 
             if (toggle) {
@@ -113,6 +179,106 @@
                     theme = theme === "dark" ? "light" : "dark";
                     root.setAttribute("data-theme", theme);
                 });
+            }
+
+            function launchConfetti() {
+                if (reduceMotion || typeof confetti === "undefined") return;
+
+                const duration = 2200;
+                const animationEnd = Date.now() + duration;
+                const colors = ["#f7b500", "#ff6b6b", "#6bcB77", "#4d96ff", "#b28dff"];
+
+                (function frame() {
+                    confetti({
+                        particleCount: 10,
+                        angle: 60,
+                        spread: 80,
+                        startVelocity: 60,
+                        origin: { x: 0, y: 0.8 },
+                        colors
+                    });
+
+                    confetti({
+                        particleCount: 10,
+                        angle: 120,
+                        spread: 80,
+                        startVelocity: 60,
+                        origin: { x: 1, y: 0.8 },
+                        colors
+                    });
+
+                    confetti({
+                        particleCount: 6,
+                        spread: 110,
+                        startVelocity: 46,
+                        origin: { x: 0.5, y: 0.3 },
+                        colors
+                    });
+
+                    if (Date.now() < animationEnd) {
+                        requestAnimationFrame(frame);
+                    }
+                })();
+            }
+
+            function playApplause() {
+                try {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioContext) return;
+
+                    const ctx = new AudioContext();
+                    const master = ctx.createGain();
+                    master.connect(ctx.destination);
+
+                    master.gain.setValueAtTime(0.001, ctx.currentTime);
+                    master.gain.exponentialRampToValueAtTime(0.75, ctx.currentTime + 0.05);
+
+                    const compressor = ctx.createDynamicsCompressor();
+                    compressor.connect(master);
+
+                    const now = ctx.currentTime;
+
+                    for (let i = 0; i < 28; i++) {
+                        const length = Math.floor(ctx.sampleRate * 0.11);
+                        const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+                        const data = buffer.getChannelData(0);
+
+                        for (let j = 0; j < length; j++) {
+                            data[j] = (Math.random() * 2 - 1) * Math.exp(-j / (length / 5));
+                        }
+
+                        const source = ctx.createBufferSource();
+                        source.buffer = buffer;
+
+                        const filter = ctx.createBiquadFilter();
+                        filter.type = "bandpass";
+                        filter.frequency.value = 1000 + Math.random() * 1800;
+                        filter.Q.value = 0.9;
+
+                        const gain = ctx.createGain();
+                        const start = now + i * 0.06;
+
+                        gain.gain.setValueAtTime(0.0001, start);
+                        gain.gain.exponentialRampToValueAtTime(0.32, start + 0.008);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.11);
+
+                        source.connect(filter);
+                        filter.connect(gain);
+                        gain.connect(compressor);
+
+                        source.start(start);
+                        source.stop(start + 0.11);
+                    }
+                } catch (error) {
+                    console.log("Audio unavailable:", error);
+                }
+            }
+
+            if (rewardChest) {
+                setTimeout(() => {
+                    launchConfetti();
+                    playApplause();
+                }, 250);
             }
         })();
     </script>

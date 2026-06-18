@@ -1,8 +1,20 @@
 [
   {
     "id": 1,
-    "title": "learn python",
-    "done": false,
-    "date": "2026-06-17"
+    "title": "exercise for 3o minutes",
+    "done": true,
+    "date": "2026-06-18"
+  },
+  {
+    "id": 2,
+    "title": "learn python for an hour",
+    "done": true,
+    "date": "2026-06-18"
+  },
+  {
+    "id": 3,
+    "title": "look for jobs for an hour",
+    "done": true,
+    "date": "2026-06-18"
   }
 ]
